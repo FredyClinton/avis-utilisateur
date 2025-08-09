@@ -4,28 +4,65 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import therooster.avisutilisateur.entity.Jwt;
 import therooster.avisutilisateur.entity.Utilisateur;
+import therooster.avisutilisateur.repository.JwtRepository;
 import therooster.avisutilisateur.service.UtilisateurService;
 
 import javax.crypto.SecretKey;
+import java.time.Instant;
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class JwtService {
     private final UtilisateurService utilisateurService;
+    private final JwtRepository jwtRepository;
+    private final String BEARER = "Bearer ";
     @Value("${app.secret-key}")
     private String encryptioKey;
 
     public Map<String, String> generate(String username) {
         Utilisateur utilisateur = this.utilisateurService.loadUserByUsername(username);
-        return this.generateJWT(utilisateur);
+
+        // desactiver tous les token de l'utilisateur qui sont valide
+        this.disableTokens(utilisateur);
+        Map<String, String> generateJWT = this.generateJWT(utilisateur);
+
+        final Jwt jwt = Jwt.builder()
+                .desactive(false)
+                .expire(false)
+                .value(generateJWT.get(BEARER))
+                .utilisateur(utilisateur)
+                .build();
+        this.jwtRepository.save(jwt);
+        return generateJWT;
+    }
+
+    private void disableTokens(Utilisateur user) {
+        final List<Jwt> jwtList =
+                this.jwtRepository.findUtilisateurEmail(user.getEmail()
+                ).peek(
+                        jwt -> {
+                            jwt.setDesactive(true);
+                            jwt.setExpire(true);
+                        }
+                ).collect(Collectors.toList());
+        this.jwtRepository.saveAll(jwtList);
     }
 
     private Map<String, String> generateJWT(Utilisateur utilisateur) {
@@ -49,12 +86,26 @@ public class JwtService {
                 .signWith(getKey(), Jwts.SIG.HS256)
                 .compact();
 
-        return Map.of("bearer", bearer);
+        return Map.of(BEARER, bearer);
     }
 
     private SecretKey getKey() {
         final byte[] decoder = Decoders.BASE64.decode(encryptioKey);
         return Keys.hmacShaKeyFor(decoder);
+    }
+
+    public void deconnexion() {
+        Utilisateur utilisateur = (Utilisateur) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        Jwt jwt = this.jwtRepository.findUtilisateurValidToken(
+                utilisateur.getEmail(),
+                false,
+                false
+        ).orElseThrow(() -> new RuntimeException("Aucun token valide associé à ce user"));
+
+        jwt.setExpire(true);
+        jwt.setDesactive(true);
+
+        this.jwtRepository.save(jwt);
     }
 
 
@@ -87,12 +138,18 @@ public class JwtService {
                 .parseSignedClaims(token)
                 .getPayload();
     }
+
+    public Jwt tokenByValue(String value) {
+        return this.jwtRepository.findByValue(value)
+                .orElseThrow(() -> new RuntimeException("token not found"));
+    }
+
+    @Scheduled(cron = "0 */1 * * * *")
+    public void removeUseLessJwt() {
+        log.info("Suppression des token invalides a {}", Instant.now());
+        this.jwtRepository.deleteByExpireAndDesactive(true, true);
+    }
 }
-
-
-
-
-
 
 
 

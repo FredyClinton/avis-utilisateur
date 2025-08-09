@@ -10,6 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.web.filter.OncePerRequestFilter;
+import therooster.avisutilisateur.entity.Jwt;
 import therooster.avisutilisateur.service.UtilisateurService;
 
 import java.io.IOException;
@@ -25,15 +26,19 @@ public class JwtFilter extends OncePerRequestFilter {
         String token = null;
         String username = null;
         boolean isTokenExpired = true;
+        Jwt tokenDansLBd = null;
 
         final String authHeader = request.getHeader("Authorization");
         if (authHeader != null) {
             token = authHeader.substring(7);
+            tokenDansLBd = jwtService.tokenByValue(token);
             username = jwtService.extractUsername(token);
             isTokenExpired = jwtService.isTokenExpired(token);
         }
 
-        if (!isTokenExpired && username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+        if (!isTokenExpired
+                && tokenDansLBd.getUtilisateur().getUsername().equals(username)
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
             UserDetails userDetails = utilisateurService.loadUserByUsername(username);
             UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
             SecurityContextHolder.getContext().setAuthentication(authenticationToken);

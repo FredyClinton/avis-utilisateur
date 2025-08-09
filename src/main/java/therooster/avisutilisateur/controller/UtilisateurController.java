@@ -40,7 +40,7 @@ public class UtilisateurController {
     public ResponseEntity<Void> activation(@RequestBody Map<String, String> activation) {
 
         this.utilisateurService.activation(activation);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.noContent().build();
     }
 
 
@@ -59,5 +59,12 @@ public class UtilisateurController {
             return ResponseEntity.ok(token);
         }
         return ResponseEntity.notFound().build();
+    }
+
+    @PostMapping(path = "/deconnexion")
+    public ResponseEntity<Void> deconnexion() {
+        // TODO: implement methode
+        this.jwtService.deconnexion();
+        return ResponseEntity.noContent().build();
     }
 }
