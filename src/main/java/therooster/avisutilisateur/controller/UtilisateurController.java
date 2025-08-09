@@ -1,12 +1,19 @@
 package therooster.avisutilisateur.controller;
 
-import lombok.RequiredArgsConstructor;
+import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import therooster.avisutilisateur.dto.AuthenticationDTO;
 import therooster.avisutilisateur.entity.Utilisateur;
+import therooster.avisutilisateur.security.JwtService;
 import therooster.avisutilisateur.service.UtilisateurService;
 
 import java.net.URI;
@@ -14,10 +21,13 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@RequiredArgsConstructor
+@AllArgsConstructor
+@RequestMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
 public class UtilisateurController {
 
-    private final UtilisateurService utilisateurService;
+    private AuthenticationManager authenticationManager;
+    private UtilisateurService utilisateurService;
+    private JwtService jwtService;
 
     @PostMapping(path = "/inscription")
     public ResponseEntity<Void> inscription(@RequestBody Utilisateur utilisateur) {
@@ -31,5 +41,23 @@ public class UtilisateurController {
 
         this.utilisateurService.activation(activation);
         return ResponseEntity.ok().build();
+    }
+
+
+    @PostMapping(path = "/connexion")
+    public ResponseEntity<Map<String, String>> connexion(@RequestBody AuthenticationDTO dto) {
+        final Authentication authenticate = authenticationManager
+                .authenticate(
+                        new UsernamePasswordAuthenticationToken(
+                                dto.username(),
+                                dto.password()
+                        )
+                );
+        log.info("result {}", authenticate.isAuthenticated());
+        if (authenticate.isAuthenticated()) {
+            var token = jwtService.generate(dto.username());
+            return ResponseEntity.ok(token);
+        }
+        return ResponseEntity.notFound().build();
     }
 }

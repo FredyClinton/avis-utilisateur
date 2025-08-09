@@ -1,6 +1,8 @@
 package therooster.avisutilisateur.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import therooster.avisutilisateur.entity.Role;
@@ -16,7 +18,9 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-public class UtilisateurService {
+
+
+public class UtilisateurService implements UserDetailsService {
 
     private final UtilisateurRepository utilisateurRepository;
     private final BCryptPasswordEncoder passwordEncoder;
@@ -38,6 +42,7 @@ public class UtilisateurService {
         if (optionalUser.isPresent()) {
             throw new RuntimeException("Email already in use");
         }
+
         Role role = roleRepository.findByLibelle(TypeDeRole.UTILISATEUR)
                 .orElseGet(() -> {
                     Role newRole = new Role();
@@ -60,5 +65,10 @@ public class UtilisateurService {
 
         utilisateurAActiver.setActif(true);
         this.utilisateurRepository.save(utilisateurAActiver);
+    }
+
+    @Override
+    public Utilisateur loadUserByUsername(String email) throws UsernameNotFoundException {
+        return this.utilisateurRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
     }
 }
