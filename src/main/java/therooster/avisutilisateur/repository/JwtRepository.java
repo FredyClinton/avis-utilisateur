@@ -21,8 +21,11 @@ public interface JwtRepository extends JpaRepository<Jwt, Integer> {
 
     @Query("FROM Jwt j where  j.utilisateur.email = :email ")
     Stream<Jwt> findUtilisateurEmail(String email);
-    
+
     void deleteByExpireAndDesactive(boolean expire, boolean desactive);
 
+
+    @Query("FROM Jwt j where  j.refreshToken.value = :value ")
+    Optional<Jwt> findByRefreshToken(String value);
 
 }

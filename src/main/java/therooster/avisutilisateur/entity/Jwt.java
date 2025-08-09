@@ -24,5 +24,9 @@ public class Jwt {
     @ManyToOne(cascade = {CascadeType.DETACH, CascadeType.MERGE})
     private Utilisateur utilisateur;
 
+    @OneToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    private RefreshToken refreshToken;
+
+
 }
 
