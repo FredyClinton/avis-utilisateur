@@ -12,8 +12,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import therooster.avisutilisateur.entity.Jwt;
+import therooster.avisutilisateur.entity.RefreshToken;
 import therooster.avisutilisateur.entity.Utilisateur;
 import therooster.avisutilisateur.repository.JwtRepository;
+import therooster.avisutilisateur.repository.RefreshTokenRepository;
 import therooster.avisutilisateur.service.UtilisateurService;
 
 import javax.crypto.SecretKey;
@@ -21,6 +23,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -30,9 +33,14 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional
 public class JwtService {
+    private static final String REFRESH = "refresh";
+    private static final String BEARER = "Bearer ";
+
+    private final RefreshTokenRepository refreshTokenRepository;
     private final UtilisateurService utilisateurService;
     private final JwtRepository jwtRepository;
-    private final String BEARER = "Bearer ";
+
+
     @Value("${app.secret-key}")
     private String encryptioKey;
 
@@ -41,15 +49,28 @@ public class JwtService {
 
         // desactiver tous les token de l'utilisateur qui sont valide
         this.disableTokens(utilisateur);
-        Map<String, String> generateJWT = this.generateJWT(utilisateur);
+        Map<String, String> generateJWT = new java.util.HashMap<>(this.generateJWT(utilisateur));
+
+        RefreshToken refreshToken = RefreshToken
+                .builder()
+                .value(UUID.randomUUID().toString())
+                .utilisateur(utilisateur)
+                .expire(false)
+                .creation(Instant.now())
+                .expiration(Instant.now().plusMillis(30 * 60 * 1000))
+                .build();
+        // this.refreshTokenRepository.save(refreshToken);
 
         final Jwt jwt = Jwt.builder()
                 .desactive(false)
                 .expire(false)
                 .value(generateJWT.get(BEARER))
                 .utilisateur(utilisateur)
+                .refreshToken(refreshToken)
                 .build();
+        
         this.jwtRepository.save(jwt);
+        generateJWT.put(REFRESH, refreshToken.getValue());
         return generateJWT;
     }
 
@@ -67,7 +88,7 @@ public class JwtService {
 
     private Map<String, String> generateJWT(Utilisateur utilisateur) {
         final long currentTime = System.currentTimeMillis();
-        final long expirationTime = currentTime + TimeUnit.MINUTES.toMillis(30);
+        final long expirationTime = currentTime + TimeUnit.MINUTES.toMillis(1);
 
 
         Map<String, Object> claims = Map.of(
@@ -100,7 +121,7 @@ public class JwtService {
                 utilisateur.getEmail(),
                 false,
                 false
-        ).orElseThrow(() -> new RuntimeException("Aucun token valide associé à ce user"));
+        ).orElseThrow(() -> new RuntimeException("Aucun token valide associe à ce user"));
 
         jwt.setExpire(true);
         jwt.setDesactive(true);
@@ -144,10 +165,23 @@ public class JwtService {
                 .orElseThrow(() -> new RuntimeException("token not found"));
     }
 
-    @Scheduled(cron = "0 */1 * * * *")
+    @Scheduled(cron = "@daily")
     public void removeUseLessJwt() {
         log.info("Suppression des token invalides a {}", Instant.now());
         this.jwtRepository.deleteByExpireAndDesactive(true, true);
+    }
+
+    public Map<String, String> refreshToken(Map<String, String> refreshTokenParams) {
+        log.info("UUID fourni {}", refreshTokenParams.get("refresh"));
+        Jwt jwt = this.jwtRepository.findByRefreshToken(refreshTokenParams.get(REFRESH)).orElseThrow(
+                () -> new RuntimeException("refresh token not found")
+        );
+        if (jwt.isExpire()
+                || jwt.getRefreshToken().getExpiration().isBefore(Instant.now())) {
+            throw new RuntimeException("refresh token expired");
+        }
+        this.disableTokens(jwt.getUtilisateur());
+        return this.generate(jwt.getUtilisateur().getEmail());
     }
 }
 

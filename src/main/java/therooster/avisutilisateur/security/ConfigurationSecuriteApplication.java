@@ -34,6 +34,9 @@ public class ConfigurationSecuriteApplication {
                                 authorize.requestMatchers(POST, "/inscription").permitAll()
                                         .requestMatchers(POST, "/activation").permitAll()
                                         .requestMatchers(POST, "/connexion").permitAll()
+                                        .requestMatchers(POST, "/change-password").permitAll()
+                                        .requestMatchers(POST, "/new-password").permitAll()
+                                        .requestMatchers(POST, "/refresh-token").permitAll()
                                         .anyRequest().authenticated()
                 )
                 .sessionManagement(

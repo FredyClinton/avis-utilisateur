@@ -71,4 +71,20 @@ public class UtilisateurService implements UserDetailsService {
     public Utilisateur loadUserByUsername(String email) throws UsernameNotFoundException {
         return this.utilisateurRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
     }
+
+    public void modifierMotDePasse(Map<String, String> params) {
+        Utilisateur utilisateur = this.loadUserByUsername(params.get("email"));
+
+        this.validationService.enregistrer(utilisateur);
+    }
+
+    public void nouveauMotDePasse(Map<String, String> params) {
+        Utilisateur utilisateur = this.loadUserByUsername(params.get("email"));
+        Validation validation = this.validationService.lireEnFonctionDuCode(params.get("code"));
+        if (validation.getUtilisateur().getEmail().equals(utilisateur.getEmail())) {
+            String mdpCrypt = this.passwordEncoder.encode(params.get("password"));
+            utilisateur.setMdp(mdpCrypt);
+            this.utilisateurRepository.save(utilisateur);
+        }
+    }
 }
