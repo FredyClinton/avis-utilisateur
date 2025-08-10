@@ -7,6 +7,9 @@ import therooster.avisutilisateur.entity.Avis;
 import therooster.avisutilisateur.entity.Utilisateur;
 import therooster.avisutilisateur.repository.AvisRepository;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class AvisService {
@@ -18,8 +21,13 @@ public class AvisService {
         return avisRepository.save(avis);
     }
 
-    public Iterable<Avis> liste() {
-        return this.avisRepository.findAll();
+    public List<Avis> liste() {
+        Iterable<Avis> avisRepositoryAll = this.avisRepository.findAll();
+        List<Avis> avisListe = new ArrayList<>();
+        for (Avis avis : avisRepositoryAll) {
+            avisListe.add(avis);
+        }
+        return avisListe;
 
     }
 }

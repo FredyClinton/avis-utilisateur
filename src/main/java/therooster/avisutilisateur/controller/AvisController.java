@@ -2,6 +2,7 @@ package therooster.avisutilisateur.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
 import therooster.avisutilisateur.dto.CreerAvisDto;
@@ -9,6 +10,7 @@ import therooster.avisutilisateur.entity.Avis;
 import therooster.avisutilisateur.service.AvisService;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/avis")
@@ -32,8 +34,9 @@ public class AvisController {
 
     }
 
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMINISTRATEUR')")
     @GetMapping
-    public ResponseEntity<Iterable<Avis>> getAll() {
+    public ResponseEntity<List<Avis>> getAll() {
         return ResponseEntity.ok(this.avisService.liste());
     }
 

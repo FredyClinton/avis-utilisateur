@@ -1,6 +1,7 @@
 package therooster.avisutilisateur.security;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -21,6 +22,7 @@ import therooster.avisutilisateur.enums.TypeDeRole;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.POST;
 
+@Slf4j
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -41,8 +43,12 @@ public class ConfigurationSecuriteApplication {
                                         .requestMatchers(POST, "/change-password").permitAll()
                                         .requestMatchers(POST, "/new-password").permitAll()
                                         .requestMatchers(POST, "/refresh-token").permitAll()
-                                        .requestMatchers(GET, "/api/avis").hasAnyAuthority("ROLE_" + TypeDeRole.ADMINISTRATEUR.toString(), "ROLE_" + TypeDeRole.MANAGER.toString())
+                                        .requestMatchers(GET, "/api/avis").hasAnyAuthority(
+                                                "ROLE_" + TypeDeRole.ADMINISTRATEUR.toString(),
+                                                "ROLE_" + TypeDeRole.MANAGER.toString()
+                                        )
                                         .anyRequest().authenticated()
+
                 )
                 .sessionManagement(
                         httpSecuritySessionManagementConfigurer ->
