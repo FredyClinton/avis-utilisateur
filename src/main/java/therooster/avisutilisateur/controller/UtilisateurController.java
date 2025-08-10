@@ -18,7 +18,7 @@ import java.util.List;
 public class UtilisateurController {
     private final UtilisateurService utilisateurService;
 
-    @PreAuthorize("hasAuthority('ROLE_ADMINISTRATEUR')")
+    @PreAuthorize("hasAuthority('ADMINISTRATEUR_READ')")
     @GetMapping(path = "/api/utilisateurs")
     public ResponseEntity<List<Utilisateur>> getAll() {
         return ResponseEntity.ok(this.utilisateurService.liste());
