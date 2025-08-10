@@ -1,5 +1,6 @@
 package therooster.avisutilisateur.service;
 
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -25,9 +26,16 @@ public class AvisService {
         Iterable<Avis> avisRepositoryAll = this.avisRepository.findAll();
         List<Avis> avisListe = new ArrayList<>();
         for (Avis avis : avisRepositoryAll) {
+
             avisListe.add(avis);
         }
         return avisListe;
 
+    }
+
+    public Avis lireAvisById(Integer requestedId) {
+        return this.avisRepository.findById(requestedId).orElseThrow(
+                () -> new EntityNotFoundException("not found")
+        );
     }
 }

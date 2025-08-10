@@ -6,6 +6,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
 import therooster.avisutilisateur.dto.CreerAvisDto;
+import therooster.avisutilisateur.dto.GetAvisResponse;
 import therooster.avisutilisateur.entity.Avis;
 import therooster.avisutilisateur.service.AvisService;
 
@@ -38,6 +39,17 @@ public class AvisController {
     @GetMapping
     public ResponseEntity<List<Avis>> getAll() {
         return ResponseEntity.ok(this.avisService.liste());
+    }
+
+    @GetMapping(path = "/{requestedId}")
+    public ResponseEntity<GetAvisResponse> getAvisById(@PathVariable Integer requestedId) {
+        Avis avis = this.avisService.lireAvisById(requestedId);
+        GetAvisResponse responseBody = new GetAvisResponse(
+                avis.getId(),
+                avis.getMessage(),
+                avis.getStatus()
+        );
+        return ResponseEntity.ok(responseBody);
     }
 
 }
