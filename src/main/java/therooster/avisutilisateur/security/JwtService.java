@@ -68,7 +68,7 @@ public class JwtService {
                 .utilisateur(utilisateur)
                 .refreshToken(refreshToken)
                 .build();
-        
+
         this.jwtRepository.save(jwt);
         generateJWT.put(REFRESH, refreshToken.getValue());
         return generateJWT;
@@ -88,7 +88,7 @@ public class JwtService {
 
     private Map<String, String> generateJWT(Utilisateur utilisateur) {
         final long currentTime = System.currentTimeMillis();
-        final long expirationTime = currentTime + TimeUnit.MINUTES.toMillis(1);
+        final long expirationTime = currentTime + TimeUnit.MINUTES.toMillis(30);
 
 
         Map<String, Object> claims = Map.of(

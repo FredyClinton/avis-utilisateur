@@ -2,6 +2,7 @@ package therooster.avisutilisateur.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
@@ -15,6 +16,7 @@ import java.util.Collections;
 @Table(name = "utilisateurs")
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 @Data
 public class Utilisateur implements UserDetails {
     @Id

@@ -2,10 +2,7 @@ package therooster.avisutilisateur.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
 import therooster.avisutilisateur.dto.CreerAvisDto;
 import therooster.avisutilisateur.entity.Avis;
@@ -33,6 +30,11 @@ public class AvisController {
 
         return ResponseEntity.created(locationOfNewCashCard).build();
 
+    }
+
+    @GetMapping
+    public ResponseEntity<Iterable<Avis>> getAll() {
+        return ResponseEntity.ok(this.avisService.liste());
     }
 
 }

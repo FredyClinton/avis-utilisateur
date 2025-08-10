@@ -15,7 +15,9 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import therooster.avisutilisateur.enums.TypeDeRole;
 
+import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.POST;
 
 @Configuration
@@ -37,6 +39,7 @@ public class ConfigurationSecuriteApplication {
                                         .requestMatchers(POST, "/change-password").permitAll()
                                         .requestMatchers(POST, "/new-password").permitAll()
                                         .requestMatchers(POST, "/refresh-token").permitAll()
+                                        .requestMatchers(GET, "/api/avis").hasRole(TypeDeRole.ADMINISTRATEUR.toString())
                                         .anyRequest().authenticated()
                 )
                 .sessionManagement(

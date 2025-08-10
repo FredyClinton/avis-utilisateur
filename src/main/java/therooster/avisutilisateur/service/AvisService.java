@@ -17,4 +17,9 @@ public class AvisService {
         avis.setUtilisateur(utilisateur);
         return avisRepository.save(avis);
     }
+
+    public Iterable<Avis> liste() {
+        return this.avisRepository.findAll();
+
+    }
 }
