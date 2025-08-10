@@ -1,6 +1,7 @@
 package therooster.avisutilisateur.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -14,8 +15,8 @@ import org.springframework.stereotype.Service;
 import therooster.avisutilisateur.entity.Jwt;
 import therooster.avisutilisateur.entity.RefreshToken;
 import therooster.avisutilisateur.entity.Utilisateur;
+import therooster.avisutilisateur.exception.TokenNotFoundException;
 import therooster.avisutilisateur.repository.JwtRepository;
-import therooster.avisutilisateur.repository.RefreshTokenRepository;
 import therooster.avisutilisateur.service.UtilisateurService;
 
 import javax.crypto.SecretKey;
@@ -36,10 +37,9 @@ public class JwtService {
     private static final String REFRESH = "refresh";
     private static final String BEARER = "Bearer ";
 
-    private final RefreshTokenRepository refreshTokenRepository;
+
     private final UtilisateurService utilisateurService;
     private final JwtRepository jwtRepository;
-
 
     @Value("${app.secret-key}")
     private String encryptioKey;
@@ -59,7 +59,7 @@ public class JwtService {
                 .creation(Instant.now())
                 .expiration(Instant.now().plusMillis(30 * 60 * 1000))
                 .build();
-        // this.refreshTokenRepository.save(refreshToken);
+
 
         final Jwt jwt = Jwt.builder()
                 .desactive(false)
@@ -162,7 +162,7 @@ public class JwtService {
 
     public Jwt tokenByValue(String value) {
         return this.jwtRepository.findByValue(value)
-                .orElseThrow(() -> new RuntimeException("token not found"));
+                .orElseThrow(TokenNotFoundException::new);
     }
 
     @Scheduled(cron = "@daily")
@@ -174,11 +174,11 @@ public class JwtService {
     public Map<String, String> refreshToken(Map<String, String> refreshTokenParams) {
         log.info("UUID fourni {}", refreshTokenParams.get("refresh"));
         Jwt jwt = this.jwtRepository.findByRefreshToken(refreshTokenParams.get(REFRESH)).orElseThrow(
-                () -> new RuntimeException("refresh token not found")
+                () -> new TokenNotFoundException("refresh token not found")
         );
         if (jwt.isExpire()
                 || jwt.getRefreshToken().getExpiration().isBefore(Instant.now())) {
-            throw new RuntimeException("refresh token expired");
+            throw new JwtException("refresh token expired");
         }
         this.disableTokens(jwt.getUtilisateur());
         return this.generate(jwt.getUtilisateur().getEmail());

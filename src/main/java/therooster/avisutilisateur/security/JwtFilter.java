@@ -10,7 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.web.filter.OncePerRequestFilter;
-import therooster.avisutilisateur.entity.Jwt;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import therooster.avisutilisateur.service.UtilisateurService;
 
 import java.io.IOException;
@@ -20,31 +20,43 @@ import java.io.IOException;
 public class JwtFilter extends OncePerRequestFilter {
     private final UtilisateurService utilisateurService;
     private final JwtService jwtService;
+    private final HandlerExceptionResolver handlerExceptionResolver;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String token = null;
         String username = null;
         boolean isTokenExpired = true;
-        Jwt tokenDansLBd = null;
+        // Jwt tokenDansLBd = null;
+        try {
 
-        final String authHeader = request.getHeader("Authorization");
-        if (authHeader != null) {
-            token = authHeader.substring(7);
-            tokenDansLBd = jwtService.tokenByValue(token);
-            username = jwtService.extractUsername(token);
-            isTokenExpired = jwtService.isTokenExpired(token);
+
+            final String authHeader = request.getHeader("Authorization");
+            if (authHeader != null) {
+                token = authHeader.substring(7);
+                // tokenDansLBd = jwtService.tokenByValue(token);
+                username = jwtService.extractUsername(token);
+                isTokenExpired = jwtService.isTokenExpired(token);
+            }
+
+            if (!isTokenExpired
+                    //   && tokenDansLBd.getUtilisateur().getUsername().equals(username)
+                    && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails userDetails = utilisateurService.loadUserByUsername(username);
+                UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+            }
+
+            filterChain.doFilter(request, response);
+        } catch (Exception exception) {
+            handlerExceptionResolver
+                    .resolveException(
+                            request,
+                            response,
+                            null,
+                            exception
+                    );
         }
-
-        if (!isTokenExpired
-                && tokenDansLBd.getUtilisateur().getUsername().equals(username)
-                && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = utilisateurService.loadUserByUsername(username);
-            UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-            SecurityContextHolder.getContext().setAuthentication(authenticationToken);
-        }
-
-        filterChain.doFilter(request, response);
     }
 
 
