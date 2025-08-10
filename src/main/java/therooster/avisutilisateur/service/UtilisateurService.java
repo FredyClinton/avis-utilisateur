@@ -13,6 +13,8 @@ import therooster.avisutilisateur.repository.RoleRepository;
 import therooster.avisutilisateur.repository.UtilisateurRepository;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 
@@ -86,5 +88,14 @@ public class UtilisateurService implements UserDetailsService {
             utilisateur.setMdp(mdpCrypt);
             this.utilisateurRepository.save(utilisateur);
         }
+    }
+
+    public List<Utilisateur> liste() {
+        Iterable<Utilisateur> utilisateurIterable = this.utilisateurRepository.findAll();
+        List<Utilisateur> utilisateurList = new ArrayList<>();
+        for (Utilisateur utilisateur : utilisateurIterable) {
+            utilisateurList.add(utilisateur);
+        }
+        return utilisateurList;
     }
 }
